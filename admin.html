@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 — 装修需求采集</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f6f4f0; --surface: #fff; --border: #e2ddd6;
+    --text: #2c2826; --text-secondary: #7a7169; --text-muted: #a69a90;
+    --accent: #b85c41; --accent-soft: #f3e3dd; --accent-light: #faf1ed;
+    --radius: 8px; --font: -apple-system, BlinkMacSystemFont, "Noto Sans SC", sans-serif;
+  }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  .header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 2rem; height: 56px; display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .header h1 { font-size: 1rem; font-weight: 600; flex: 1; }
+  .header .badge { font-size: 0.7rem; color: var(--text-secondary); background: var(--bg); padding: 2px 10px; border-radius: 999px; }
+  .header .nav-link { font-size: 0.82rem; color: var(--accent); text-decoration: none; font-weight: 500; }
+  .header .nav-link:hover { text-decoration: underline; }
+  .main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 2rem; }
+  .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+  .toolbar input[type="text"] {
+    flex: 1; min-width: 200px; padding: 8px 12px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    font-size: 0.88rem; font-family: inherit; outline: none;
+  }
+  .toolbar input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .toolbar .count { font-size: 0.82rem; color: var(--text-muted); }
+  .stats { display: flex; gap: 16px; margin-bottom: 1rem; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 20px; flex: 1; text-align: center;
+  }
+  .stat-card .num { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+  .stat-card .lbl { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
+  .sub-table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+  .sub-table th { text-align: left; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); padding: 10px 14px; background: #faf9f7; border-bottom: 1px solid var(--border); }
+  .sub-table td { font-size: 0.85rem; padding: 10px 14px; border-bottom: 1px solid #f0edeb; vertical-align: top; }
+  .sub-table tr:hover td { background: #fcfaf8; }
+  .sub-table tr:last-child td { border-bottom: none; }
+  .sub-table .title-col { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub-table .time-col { white-space: nowrap; color: var(--text-secondary); font-size: 0.8rem; }
+  .tag { display: inline-block; font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+  .empty { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+  .empty .icon { font-size: 2rem; margin-bottom: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 0.82rem; font-weight: 500; color: var(--text); cursor: pointer; transition: 0.12s; font-family: inherit; }
+  .btn:hover { border-color: var(--border-hover); background: #faf9f7; }
+  .btn-sm { padding: 4px 10px; font-size: 0.78rem; }
+  .btn-danger { color: var(--accent); border-color: var(--accent-soft); }
+  .btn-danger:hover { background: var(--accent-soft); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #a14d35; border-color: #a14d35; }
+
+  /* Detail modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(44,40,38,0.4); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); max-width: 640px; width: 90%; max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+  .modal-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  .modal-header h2 { font-size: 1rem; font-weight: 600; }
+  .modal-close { border: none; background: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); padding: 4px; }
+  .modal-body { padding: 1.25rem 1.5rem; }
+  .modal-body .field-group { margin-bottom: 1rem; }
+  .modal-body .field-group h3 { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+  .modal-body .field-group .val { font-size: 0.88rem; white-space: pre-wrap; word-break: break-word; }
+  .modal-body .field-group .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .modal-body .field-group .chip { font-size: 0.78rem; padding: 2px 8px; border-radius: 4px; background: var(--accent-light); color: var(--accent); }
+  .modal-footer { padding: 0.75rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+
+  @media (max-width: 700px) {
+    .main { padding: 1rem; }
+    .stats { flex-direction: column; }
+    .sub-table { font-size: 0.8rem; }
+    .sub-table .meta-col { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>管理后台</h1>
+  <span class="badge">需求采集</span>
+  <a href="/" class="nav-link">业主填表 →</a>
+</div>
+<div class="main">
+  <div class="stats" id="stats">
+    <div class="stat-card"><div class="num" id="statTotal">0</div><div class="lbl">总提交</div></div>
+    <div class="stat-card"><div class="num" id="statToday">0</div><div class="lbl">今日</div></div>
+    <div class="stat-card" onclick="exportAll()" style="cursor:pointer"><div class="num" style="font-size:1rem;color:var(--accent)">导出全部</div><div class="lbl">点击下载 CSV</div></div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="搜索项目名称或地址..." oninput="renderTable()" />
+    <span class="count" id="countLabel">0 条记录</span>
+  </div>
+  <table class="sub-table" id="table">
+    <thead>
+      <tr>
+        <th style="width:40px">#</th>
+        <th>项目名称</th>
+        <th class="meta-col">业主</th>
+        <th class="meta-col">预算</th>
+        <th style="width:150px">提交时间</th>
+        <th style="width:80px">操作</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+  <div class="empty" id="emptyState">
+    <div class="icon">📋</div>
+    <p>还没有业主提交需求</p>
+    <p style="font-size:0.82rem;margin-top:4px">等待业主从表单页面提交数据</p>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">需求详情</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" onclick="deleteCurrent()">删除</button>
+      <button class="btn btn-sm" onclick="closeModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var submissions = [];
+var currentId = null;
+
+function fmtTime(t) {
+  var d = new Date(t);
+  if (isNaN(d.getTime())) d = new Date(t.replace(' ', 'T') + '+08:00');
+  return d.toLocaleString('zh-CN', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+
+function getVal(data, keys) {
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (data[k] && data[k] !== '') return data[k];
+  }
+  return '-';
+}
+
+function loadSubmissions() {
+  fetch('/api/submissions')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      submissions = data;
+      renderStats();
+      renderTable();
+    })
+    .catch(function(e) { console.error('Load failed:', e); });
+}
+
+function renderStats() {
+  document.getElementById('statTotal').textContent = submissions.length;
+  var today = new Date().toISOString().slice(0,10);
+  var cnt = 0;
+  for (var i = 0; i < submissions.length; i++) {
+    var d = submissions[i].created_at || '';
+    if (d.indexOf(today) === 0) cnt++;
+  }
+  document.getElementById('statToday').textContent = cnt;
+}
+
+function renderTable() {
+  var q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+  var filtered = [];
+  for (var i = 0; i < submissions.length; i++) {
+    var d = submissions[i].data;
+    var name = (d.p_name || '').toLowerCase();
+    var addr = (d.p_addr || '').toLowerCase();
+    if (!q || name.indexOf(q) !== -1 || addr.indexOf(q) !== -1) {
+      filtered.push(submissions[i]);
+    }
+  }
+  var tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  var empty = document.getElementById('emptyState');
+  empty.style.display = filtered.length === 0 ? 'block' : 'none';
+  document.getElementById('countLabel').textContent = filtered.length + ' 条记录';
+
+  for (var i = 0; i < filtered.length; i++) {
+    var s = filtered[i];
+    var d = s.data;
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td style="color:var(--text-muted)">' + s.id + '</td>' +
+      '<td class="title-col"><a href="#" onclick="viewSub(' + s.id + ');return false" style="color:var(--text);text-decoration:none">' +
+      (d.p_name || '(未命名)') + '</a></td>' +
+      '<td class="meta-col" style="font-size:0.82rem;color:var(--text-secondary)">' +
+      (d.r_count ? d.r_count + '人' : '-') + '</td>' +
+      '<td class="meta-col" style="font-size:0.82rem;color:var(--text-secondary)">' +
+      (d.b_total || '-') + '</td>' +
+      '<td class="time-col">' + fmtTime(s.created_at) + '</td>' +
+      '<td><button class="btn btn-danger btn-sm" onclick="deleteSub(' + s.id + ',event)">删除</button></td>';
+    tr.style.cursor = 'pointer';
+    tr.addEventListener('click', function(id) { return function() { viewSub(id); }; }(s.id));
+    tbody.appendChild(tr);
+  }
+}
+
+function viewSub(id) {
+  currentId = id;
+  var s = null;
+  for (var i = 0; i < submissions.length; i++) {
+    if (submissions[i].id === id) { s = submissions[i]; break; }
+  }
+  if (!s) return;
+  fetch('/api/submissions/' + id)
+    .then(function(r) { return r.json(); })
+    .then(function(detail) {
+      var d = detail.data;
+      document.getElementById('modalTitle').textContent = (d.p_name || '需求详情') + ' (#' + id + ')';
+      var html = '';
+      html += group('项目基本信息', line('项目名称', d.p_name) + line('项目地址', d.p_addr) + line('户型类型', d.p_type) + line('建筑面积', d.p_area ? d.p_area + ' m²' : '') + line('房屋状态', d.p_status));
+      html += group('居住者信息', line('常住人数', d.r_count) + chips('成员', d.r_members) + chips('宠物', d.r_pets) + line('在家办公', d.r_wfh) + line('做饭频率', d.r_cook) + line('待客频率', d.r_guest));
+      html += group('空间需求', roomsHtml(d.rooms) + line('收纳需求', d.s_storage ? d.s_storage + '/5' : ''));
+      html += group('风格与氛围', chips('风格', d.t_style) + line('色彩倾向', d.t_color) + chips('材质', d.t_material));
+      html += group('功能需求', chips('智能家居', d.f_smart) + chips('特殊功能', d.f_special) + line('电器预留', d.f_appliance) + line('其他', d.f_other));
+      html += group('预算与工期', line('总预算', d.b_total) + line('硬装', d.b_hard) + line('软装', d.b_soft) + line('电器', d.b_appliance) + line('期望入住', d.b_movein) + line('工期要求', d.b_duration));
+      html += group('其他', line('最看重', d.o_priorities) + line('避免', d.o_avoid) + line('补充', d.o_notes));
+      html += '<div style="font-size:0.78rem;color:var(--text-muted);text-align:right;margin-top:1rem">提交时间：' + s.created_at + '</div>';
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modal').classList.add('open');
+    })
+    .catch(function(e) { console.error('Load detail failed:', e); });
+}
+
+function group(title, content) {
+  if (!content || content.trim() === '') return '';
+  return '<div class="field-group"><h3>' + title + '</h3><div class="val">' + content + '</div></div>';
+}
+function line(label, val) {
+  if (!val || val === '') return '';
+  return '<div style="margin-bottom:3px"><span style="color:var(--text-muted);font-size:0.78rem">' + label + '：</span>' + val + '</div>';
+}
+function chips(label, arr) {
+  if (!arr || !arr.length) return '';
+  var html = '<div style="margin-bottom:3px"><span style="color:var(--text-muted);font-size:0.78rem">' + label + '：</span>';
+  for (var i = 0; i < arr.length; i++) {
+    html += '<span class="chip">' + arr[i] + '</span> ';
+  }
+  return html + '</div>';
+}
+function roomsHtml(rooms) {
+  if (!rooms || !rooms.length) return '';
+  var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 1rem;margin-top:4px">';
+  for (var i = 0; i < rooms.length; i++) {
+    var r = rooms[i];
+    html += '<div style="padding:3px 0"><span style="font-weight:500">' + r.name + '</span>';
+    if (r.area) html += ' <span style="color:var(--text-muted);font-size:0.78rem">' + r.area + 'm²</span>';
+    if (r.note) html += '<br><span style="color:var(--text-secondary);font-size:0.78rem">' + r.note + '</span>';
+    html += '</div>';
+  }
+  return html + '</div>';
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('open'); currentId = null; }
+
+function deleteSub(id, e) {
+  if (e) e.stopPropagation();
+  if (!confirm('确定删除这条需求记录吗？')) return;
+  fetch('/api/submissions/' + id, { method: 'DELETE' })
+    .then(function(r) { return r.json(); })
+    .then(function() {
+      if (currentId === id) closeModal();
+      loadSubmissions();
+    })
+    .catch(function(e) { console.error('Delete failed:', e); });
+}
+
+function deleteCurrent() { if (currentId) deleteSub(currentId); }
+
+function exportAll() {
+  if (!submissions.length) { alert('没有数据可导出'); return; }
+  var lines = ['"ID","提交时间","项目名称","户型","面积","总预算","常住人数","风格","最看重","地址"'];
+  for (var i = 0; i < submissions.length; i++) {
+    var d = submissions[i].data;
+    var row = [
+      submissions[i].id,
+      submissions[i].created_at,
+      escCsv(d.p_name),
+      escCsv(d.p_type),
+      d.p_area,
+      escCsv(d.b_total),
+      d.r_count,
+      escCsv((d.t_style||[]).join(', ')),
+      escCsv(d.o_priorities),
+      escCsv(d.p_addr),
+    ];
+    lines.push(row.join(','));
+  }
+  var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '装修需求_全部_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function escCsv(s) {
+  if (!s) return '';
+  return '"' + String(s).replace(/"/g, '""') + '"';
+}
+
+loadSubmissions();
+setInterval(loadSubmissions, 15000);
+</script>
+</body>
+</html>

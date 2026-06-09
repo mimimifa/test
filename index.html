@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>装修需求采集表 — 室内设计需求工具表</title>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f6f4f0;
+    --surface: #ffffff;
+    --border: #e2ddd6;
+    --border-hover: #c5bcb2;
+    --text: #2c2826;
+    --text-secondary: #7a7169;
+    --text-muted: #a69a90;
+    --accent: #b85c41;
+    --accent-hover: #a14d35;
+    --accent-soft: #f3e3dd;
+    --accent-light: #faf1ed;
+    --success: #4a7c59;
+    --shadow: 0 1px 3px rgba(44,40,38,0.06), 0 1px 2px rgba(44,40,38,0.04);
+    --shadow-lg: 0 4px 16px rgba(44,40,38,0.08);
+    --radius: 8px;
+    --nav-w: 220px;
+    --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", system-ui, sans-serif;
+  }
+  html { font-size: 15px; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .app-header h1 { font-size: 1rem; font-weight: 600; letter-spacing: 0.02em; flex: 1; }
+  .app-header .badge { font-size: 0.7rem; color: var(--text-secondary); background: var(--bg); padding: 2px 10px; border-radius: 999px; font-weight: 500; }
+  .app-layout { display: flex; max-width: 1200px; margin: 0 auto; min-height: calc(100vh - 56px); }
+  .sidebar { width: var(--nav-w); flex-shrink: 0; padding: 1.5rem 0 2rem 1.5rem; position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; }
+  .sidebar-nav { list-style: none; }
+  .sidebar-nav li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 12px 7px 0; margin-bottom: 2px;
+    border-radius: var(--radius); cursor: pointer;
+    font-size: 0.88rem; color: var(--text-secondary);
+    transition: all 0.15s; user-select: none;
+    border: 1px solid transparent;
+  }
+  .sidebar-nav li:hover { color: var(--text); background: rgba(0,0,0,0.02); }
+  .sidebar-nav li.active { color: var(--text); font-weight: 600; background: var(--surface); border-color: var(--border); box-shadow: var(--shadow); }
+  .sidebar-nav li .step-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 600; background: var(--bg); color: var(--text-muted); flex-shrink: 0; transition: 0.15s; }
+  .sidebar-nav li.active .step-num { background: var(--accent); color: #fff; }
+  .sidebar-nav li.done .step-num { background: var(--success); color: #fff; }
+  .sidebar-nav li .lbl { flex: 1; }
+  .sidebar-nav li .check { color: var(--success); width: 16px; flex-shrink: 0; display: none; }
+  .sidebar-nav li.done .check { display: block; }
+  .main-content { flex: 1; padding: 1.5rem 2rem 3rem 1.5rem; min-width: 0; }
+  .section-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 1.75rem 2rem; margin-bottom: 1.5rem; display: none; }
+  .section-card.visible { display: block; }
+  .section-card h2 { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.3rem; }
+  .section-card .desc { color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem; }
+  label { display: block; font-size: 0.82rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 4px; }
+  .form-group { margin-bottom: 1.25rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem; }
+  .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+  input[type="text"], input[type="number"], input[type="tel"], input[type="email"], input[type="url"], select, textarea {
+    width: 100%; padding: 8px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 0.88rem; font-family: inherit;
+    background: var(--surface); color: var(--text); transition: border-color 0.15s; outline: none;
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .check-group, .radio-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .check-group label, .radio-group label {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-weight: 400; font-size: 0.85rem; color: var(--text);
+    cursor: pointer; padding: 5px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius); transition: all 0.12s;
+    background: var(--surface); margin-bottom: 0;
+  }
+  .check-group label:hover, .radio-group label:hover { border-color: var(--border-hover); }
+  .check-group input:checked + span, .radio-group input:checked + span { font-weight: 500; }
+  .check-group input:checked ~ *, .radio-group input:checked ~ * { color: var(--accent); }
+  .check-group label:has(input:checked), .radio-group label:has(input:checked) { border-color: var(--accent); background: var(--accent-light); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+  .range-wrap { display: flex; align-items: center; gap: 12px; }
+  .range-wrap input[type="range"] { flex: 1; height: 4px; -webkit-appearance: none; appearance: none; background: var(--border); border-radius: 4px; outline: none; }
+  .range-wrap input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+  .range-val { min-width: 44px; text-align: center; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); }
+  .room-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem; background: #faf9f7; }
+  .room-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+  .room-card-header h3 { font-size: 0.92rem; font-weight: 600; }
+  .room-card-header .remove-room { border: none; background: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 4px; display: flex; align-items: center; }
+  .room-card-header .remove-room:hover { color: var(--accent); background: var(--accent-soft); }
+  .add-room { border: 1px dashed var(--border); border-radius: var(--radius); padding: 10px; background: none; cursor: pointer; font-size: 0.85rem; color: var(--text-secondary); width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; transition: 0.12s; }
+  .add-room:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); font-size: 0.88rem; font-weight: 500; color: var(--text); cursor: pointer; transition: all 0.12s; font-family: inherit; }
+  .btn:hover { border-color: var(--border-hover); background: #faf9f7; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-ghost { border-color: transparent; background: none; }
+  .btn-ghost:hover { background: rgba(0,0,0,0.03); }
+  .nav-buttons { display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+  .img-upload-area { border: 1px dashed var(--border); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; color: var(--text-muted); cursor: pointer; transition: 0.12s; position: relative; }
+  .img-upload-area:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .img-upload-area input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .img-preview-wrap { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .img-preview-wrap .thumb { width: 80px; height: 80px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); }
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-bar { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-bar .fill { height: 100%; background: var(--accent); transition: width 0.3s; border-radius: 4px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); margin-top: 5px; }
+  .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 20px; border-radius: var(--radius); font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); opacity: 0; transition: opacity 0.25s; z-index: 100; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 860px) {
+    .sidebar { display: none; }
+    .app-layout { flex-direction: column; }
+    .main-content { padding: 1rem; }
+    .section-card { padding: 1.25rem; }
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    .mobile-nav { display: flex !important; gap: 4px; padding: 0 0 0.75rem; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .mobile-nav .mnav-item { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: 0.12s; background: var(--surface); }
+    .mobile-nav .mnav-item.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+    .mobile-nav .mnav-item.done { border-color: var(--success); color: var(--success); }
+  }
+  .mobile-nav { display: none; }
+  .mt-1 { margin-top: 1rem; }
+  @media print {
+    .sidebar, .app-header, .nav-buttons, .mobile-nav, .progress-wrap, .add-room, .remove-room { display: none !important; }
+    .section-card { display: block !important; page-break-after: always; border: none; }
+    .main-content { padding: 0; }
+  }
+
+  /* Mobile nav bar */
+  .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); z-index: 100; padding: 6px 8px 8px; align-items: center; gap: 4px; }
+  .mobile-nav .mnav-scroll { display: flex; gap: 3px; overflow-x: auto; flex: 1; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .mobile-nav .mnav-scroll::-webkit-scrollbar { display: none; }
+  .mobile-nav .mnav-item { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: 0.12s; background: var(--surface); }
+  .mobile-nav .mnav-item.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+  .mobile-nav .mnav-item.done { border-color: var(--success); color: var(--success); }
+  .mobile-nav .mnav-progress { flex-shrink: 0; font-size: 0.7rem; color: var(--text-muted); margin-left: 4px; min-width: 36px; text-align: center; }
+  @media (max-width: 860px) {
+    .sidebar { display: none; }
+    .app-layout { flex-direction: column; padding-bottom: 60px; }
+    .main-content { padding: 0.75rem; }
+    .section-card { padding: 1rem 1.1rem; margin-bottom: 1rem; }
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    .form-row-3 .form-group { margin-bottom: 0.8rem; }
+    .mobile-nav { display: flex !important; }
+    .app-header { padding: 0 0.75rem; height: 48px; }
+    .app-header h1 { font-size: 0.88rem; }
+    .progress-wrap { margin-bottom: 0.8rem; }
+    .room-card { padding: 0.75rem 1rem; }
+    .room-card .form-row-3 { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .room-card .form-row-3 .form-group:last-child { grid-column: 1 / -1; }
+    .check-group { gap: 6px; }
+    .check-group label { font-size: 0.8rem; padding: 4px 10px; }
+    .range-wrap input[type="range"] { height: 6px; }
+    .nav-buttons { margin-top: 0.8rem; padding-top: 0.75rem; flex-wrap: wrap; gap: 8px; }
+    .nav-buttons .btn { flex: 1; justify-content: center; padding: 10px 16px; font-size: 0.85rem; }
+  }
+
+</style>
+</head>
+<body>
+<header class="app-header">
+  <svg style="width:18px;height:18px;color:var(--accent)" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 6.5 2 2"/><path d="m8.5 12.5 2 2"/><path d="m11.5 9.5 2 2"/></svg>
+  <h1>装修需求采集表</h1>
+  <span class="badge">业主填写 · 仅供设计参考</span><button class="btn btn-ghost" onclick="shareForm()" style="padding:4px 8px;font-size:0.78rem" title="分享需求摘要"> ↑ 分享</button>
+</header>
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar"><ul class="sidebar-nav" id="sideNav"></ul></nav>
+  <main class="main-content">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-label"><span id="progressText">0 / 7 已填写</span><span id="progressPct">0%</span></div>
+    </div>
+    <div class="mobile-nav" id="mobileNav"><div class="mnav-scroll" id="mobileNavScroll"></div><div class="mnav-progress"><span id="mobProgressText">1 / 7</span></div></div>
+
+    <!-- Section: 项目基本信息 -->
+    <section class="section-card visible" data-section="0">
+      <h2>项目基本信息</h2>
+      <p class="desc">填写项目的基本情况，帮助设计师初步了解项目轮廓。</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>项目名称</label>
+          <input type="text" class="field" data-key="p_name" placeholder="如：万科翡翠公园 8-502" />
+        </div>
+        <div class="form-group">
+          <label>项目地址</label>
+          <input type="text" class="field" data-key="p_addr" placeholder="城市 · 小区名称" />
+        </div>
+      </div>
+      <div class="form-row form-row-3">
+        <div class="form-group">
+          <label>户型类型</label>
+          <select class="field" data-key="p_type">
+            <option value="">请选择</option>
+            <option>平层</option><option>复式</option><option>别墅</option>
+            <option>LOFT</option><option>大平层</option><option>公寓</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>建筑面积 (m²)</label>
+          <input type="number" class="field" data-key="p_area" placeholder="如：120" min="0" />
+        </div>
+        <div class="form-group">
+          <label>房屋状态</label>
+          <select class="field" data-key="p_status">
+            <option value="">请选择</option>
+            <option>毛坯</option><option>精装（需改造）</option><option>旧房改造</option><option>精装（不动硬装）</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: 居住者信息 -->
+    <section class="section-card" data-section="1">
+      <h2>居住者信息</h2>
+      <p class="desc">了解居住成员构成与生活习惯，让设计更贴合实际使用。</p>
+      <div class="form-row form-row-3">
+        <div class="form-group">
+          <label>常住人数</label>
+          <input type="number" class="field" data-key="r_count" placeholder="如：3" min="0" />
+        </div>
+        <div class="form-group">
+          <label>家庭成员（可多选）</label>
+          <div class="check-group" data-key="r_members">
+            <label><input type="checkbox" value="婴幼儿" /><span>婴幼儿</span></label>
+            <label><input type="checkbox" value="儿童" /><span>儿童</span></label>
+            <label><input type="checkbox" value="青少年" /><span>青少年</span></label>
+            <label><input type="checkbox" value="青年" /><span>青年</span></label>
+            <label><input type="checkbox" value="中年" /><span>中年</span></label>
+            <label><input type="checkbox" value="老人" /><span>老人</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>宠物</label>
+          <div class="check-group" data-key="r_pets">
+            <label><input type="checkbox" value="猫" /><span>猫</span></label>
+            <label><input type="checkbox" value="狗" /><span>狗</span></label>
+            <label><input type="checkbox" value="其他" /><span>其他</span></label>
+            <label><input type="checkbox" value="无" /><span>无</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="form-row form-row-3">
+        <div class="form-group">
+          <label>在家办公频率</label>
+          <select class="field" data-key="r_wfh">
+            <option value="">请选择</option>
+            <option>几乎每天</option><option>每周 2-3 天</option><option>偶尔</option><option>基本不会</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>做饭频率</label>
+          <select class="field" data-key="r_cook">
+            <option value="">请选择</option>
+            <option>每天做</option><option>经常（每周 4-5 次）</option><option>偶尔（每周 1-2 次）</option><option>基本不做</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>待客频率</label>
+          <select class="field" data-key="r_guest">
+            <option value="">请选择</option>
+            <option>频繁（每周都有）</option><option>偶尔（每月几次）</option><option>很少（逢年过节）</option><option>基本不待客</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: 空间需求 -->
+    <section class="section-card" data-section="2">
+      <h2>空间需求</h2>
+      <p class="desc">描述各个房间的功能与配置需求。您可以自由添加或删除房间。</p>
+      <div id="roomList"></div>
+      <button class="add-room" onclick="addRoom()">
+        <svg style="width:16px;height:16px" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg> 添加房间
+      </button>
+      <div class="form-group mt-1">
+        <label>储物收纳需求强度</label>
+        <div class="range-wrap">
+          <span style="font-size:0.78rem;color:var(--text-muted)">基础</span>
+          <input type="range" class="field" data-key="s_storage" min="1" max="5" value="3" />
+          <span style="font-size:0.78rem;color:var(--text-muted)">极致</span>
+          <span class="range-val" id="storageVal">3</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: 风格与氛围 -->
+    <section class="section-card" data-section="3">
+      <h2>风格与氛围</h2>
+      <p class="desc">告诉我们您偏爱的风格方向，如有参考图可一并上传。</p>
+      <div class="form-group">
+        <label>装修风格（可多选）</label>
+        <div class="check-group" data-key="t_style">
+          <label><input type="checkbox" value="现代简约" /><span>现代简约</span></label>
+          <label><input type="checkbox" value="极简主义" /><span>极简主义</span></label>
+          <label><input type="checkbox" value="北欧风" /><span>北欧风</span></label>
+          <label><input type="checkbox" value="日式原木" /><span>日式原木</span></label>
+          <label><input type="checkbox" value="工业风" /><span>工业风</span></label>
+          <label><input type="checkbox" value="法式奶油" /><span>法式奶油</span></label>
+          <label><input type="checkbox" value="新中式" /><span>新中式</span></label>
+          <label><input type="checkbox" value="美式复古" /><span>美式复古</span></label>
+          <label><input type="checkbox" value="轻法式" /><span>轻法式</span></label>
+          <label><input type="checkbox" value="侘寂风" /><span>侘寂风</span></label>
+          <label><input type="checkbox" value="混搭" /><span>混搭</span></label>
+          <label><input type="checkbox" value="其他" /><span>其他</span></label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>色彩倾向（关键词）</label>
+          <input type="text" class="field" data-key="t_color" placeholder="如：大地色、低饱和、白+木色" />
+        </div>
+        <div class="form-group">
+          <label>喜欢的材质（可多选）</label>
+          <div class="check-group" data-key="t_material">
+            <label><input type="checkbox" value="原木" /><span>原木</span></label>
+            <label><input type="checkbox" value="石材" /><span>石材</span></label>
+            <label><input type="checkbox" value="微水泥" /><span>微水泥</span></label>
+            <label><input type="checkbox" value="金属" /><span>金属</span></label>
+            <label><input type="checkbox" value="玻璃" /><span>玻璃</span></label>
+            <label><input type="checkbox" value="藤编" /><span>藤编</span></label>
+            <label><input type="checkbox" value="布艺" /><span>布艺</span></label>
+            <label><input type="checkbox" value="皮革" /><span>皮革</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>参考图上传（可选）</label>
+        <div class="img-upload-area">
+          <svg style="width:32px;height:32px;display:block;margin:0 auto 8px" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><line x1="15" x2="18" y1="4" y2="4"/><line x1="16.5" x2="16.5" y1="2" y2="6"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          <span>点击上传参考图片</span>
+          <input type="file" accept="image/*" multiple id="refUpload" />
+        </div>
+        <div class="img-preview-wrap" id="refPreview"></div>
+      </div>
+    </section>
+
+    <!-- Section: 功能需求 -->
+    <section class="section-card" data-section="4">
+      <h2>功能需求</h2>
+      <p class="desc">智能家居、特殊功能以及电器预留等需求。</p>
+      <div class="form-group">
+        <label>智能家居需求（可多选）</label>
+        <div class="check-group" data-key="f_smart">
+          <label><input type="checkbox" value="灯光控制" /><span>灯光控制</span></label>
+          <label><input type="checkbox" value="电动窗帘" /><span>电动窗帘</span></label>
+          <label><input type="checkbox" value="智能安防" /><span>智能安防</span></label>
+          <label><input type="checkbox" value="中央空调智控" /><span>中央空调智控</span></label>
+          <label><input type="checkbox" value="地暖智控" /><span>地暖智控</span></label>
+          <label><input type="checkbox" value="影音系统" /><span>影音系统</span></label>
+          <label><input type="checkbox" value="全屋WiFi" /><span>全屋WiFi</span></label>
+          <label><input type="checkbox" value="智能门锁" /><span>智能门锁</span></label>
+          <label><input type="checkbox" value="不需要" /><span>不需要</span></label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>特殊功能需求（可多选）</label>
+          <div class="check-group" data-key="f_special">
+            <label><input type="checkbox" value="无障碍/适老化" /><span>无障碍/适老化</span></label>
+            <label><input type="checkbox" value="儿童安全" /><span>儿童安全</span></label>
+            <label><input type="checkbox" value="宠物友好" /><span>宠物友好</span></label>
+            <label><input type="checkbox" value="隔音升级" /><span>隔音升级</span></label>
+            <label><input type="checkbox" value="新风系统" /><span>新风系统</span></label>
+            <label><input type="checkbox" value="全屋净水" /><span>全屋净水</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>电器预留需求</label>
+          <textarea class="field" data-key="f_appliance" placeholder="如：厨房需要嵌入式洗碗机、蒸烤箱；阳台预留洗烘套装插座……"></textarea>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>其他功能说明</label>
+        <textarea class="field" data-key="f_other" placeholder="还有什么特别的功能需求，请补充……"></textarea>
+      </div>
+    </section>
+
+    <!-- Section: 预算与工期 -->
+    <section class="section-card" data-section="5">
+      <h2>预算与工期</h2>
+      <p class="desc">帮助我们为您的项目匹配合适的预算方案。</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>总预算范围（含硬装+软装+电器）</label>
+          <select class="field" data-key="b_total">
+            <option value="">请选择</option>
+            <option>10 万以下</option><option>10-20 万</option><option>20-30 万</option>
+            <option>30-50 万</option><option>50-80 万</option><option>80-120 万</option>
+            <option>120 万以上</option><option>暂不确定</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>硬装预算（施工+主材）</label>
+          <input type="text" class="field" data-key="b_hard" placeholder="如：15 万" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>软装预算（家具+灯具+窗帘+饰品）</label>
+          <input type="text" class="field" data-key="b_soft" placeholder="如：8 万" />
+        </div>
+        <div class="form-group">
+          <label>电器预算</label>
+          <input type="text" class="field" data-key="b_appliance" placeholder="如：5 万" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>期望入住时间</label>
+          <input type="text" class="field" data-key="b_movein" placeholder="如：2027 年春节前" />
+        </div>
+        <div class="form-group">
+          <label>工期要求</label>
+          <select class="field" data-key="b_duration">
+            <option value="">请选择</option>
+            <option>越短越好（3 个月以内）</option><option>正常工期（3-6 个月）</option>
+            <option>不着急（6 个月以上）</option><option>无特殊要求</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: 其他 & 提交 -->
+    <section class="section-card" data-section="6">
+      <h2>其他 &amp; 提交</h2>
+      <p class="desc">任何特别想说的、一定要避免的，或者填表时没覆盖到的内容。</p>
+      <div class="form-group">
+        <label>最看重的 3 个点</label>
+        <textarea class="field" data-key="o_priorities" placeholder="如：1. 充足的收纳  2. 自然光线最大化  3. 开放式厨房与客厅的连通感" rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label>一定不要的设计 / 特别讨厌的风格元素</label>
+        <textarea class="field" data-key="o_avoid" placeholder="如：不喜欢抛光砖、不要开放格积灰、不要深色地板……" rows="2"></textarea>
+      </div>
+      <div class="form-group">
+        <label>其他补充说明</label>
+        <textarea class="field" data-key="o_notes" placeholder="还有什么想提前让设计师知道的？" rows="3"></textarea>
+      </div>
+      <div class="nav-buttons" style="border-top-color:var(--border)">
+        <div></div>
+        <button class="btn btn-primary" onclick="submitForm()">
+          <svg style="width:16px;height:16px" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> 提交 / 导出
+        </button>
+      </div>
+    </section>
+
+    <!-- Nav Buttons -->
+    <div class="nav-buttons" id="navButtons">
+      <button class="btn btn-ghost" id="prevBtn" onclick="prevSection()">
+        <svg style="width:16px;height:16px" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> 上一步
+      </button>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextSection()">
+        下一步 <svg style="width:16px;height:16px" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// Inline icon support (replaces lucide CDN)
+var LUCIDE_ICONS = {"ruler":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z\"/><path d=\"m14.5 6.5 2 2\"/><path d=\"m8.5 12.5 2 2\"/><path d=\"m11.5 9.5 2 2\"/></svg>","plus":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>","x":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>","chevron-left":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m15 18-6-6 6-6\"/></svg>","chevron-right":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg>","check":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>","image-plus":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7\"/><line x1=\"15\" x2=\"18\" y1=\"4\" y2=\"4\"/><line x1=\"16.5\" x2=\"16.5\" y1=\"2\" y2=\"6\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/></svg>"};
+var _lucide = { createIcons: function() { /* embedded icons, no-op */ } };
+var lucide = _lucide;
+
+// localStorage auto-save
+var STORAGE_KEY = "renovation_form_data";
+function saveState() {
+  var data = collectAllData();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+function restoreState() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    // Restore simple fields
+    document.querySelectorAll(".field").forEach(function(el) {
+      if (el.matches("input[type='checkbox'], input[type='radio']")) return;
+      if (el.closest(".room-card")) return;
+      if (el.closest(".check-group") || el.closest(".radio-group")) return;
+      var key = el.dataset.key;
+      if (data[key] !== undefined) el.value = data[key];
+    });
+    // Restore check/radio groups
+    document.querySelectorAll(".check-group, .radio-group").forEach(function(g) {
+      var key = g.dataset.key;
+      if (!key || !data[key]) return;
+      g.querySelectorAll("input").forEach(function(ip) {
+        if (data[key].indexOf(ip.value) !== -1) ip.checked = true;
+      });
+    });
+    // Restore rooms
+    if (data.rooms && data.rooms.length) {
+      document.getElementById("roomList").innerHTML = "";
+      roomIdCounter = 0;
+      for (var ri = 0; ri < data.rooms.length; ri++) {
+        addRoom(data.rooms[ri].name, true);
+      }
+      // Re-apply room values
+      var cards = document.querySelectorAll(".room-card");
+      for (var ri = 0; ri < data.rooms.length && ri < cards.length; ri++) {
+        var rr = data.rooms[ri];
+        var card = cards[ri];
+        if (card.querySelector(".room-name")) card.querySelector(".room-name").value = rr.name || "";
+        if (card.querySelector(".room-area")) card.querySelector(".room-area").value = rr.area || "";
+        if (card.querySelector(".room-note")) card.querySelector(".room-note").value = rr.note || "";
+      }
+    }
+    updateNav();
+  } catch(e) { console.warn("Restore failed", e); }
+}
+
+// POST submit to server
+function submitToServer() {
+  var data = collectAllData();
+  return fetch("/api/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  }).then(function(r) { return r.json(); });
+}
+
+// Patch submitForm to also POST
+var _origSubmit = submitForm;
+submitForm = function() {
+  submitToServer().then(function(result) {
+    if (result.ok) {
+      showToast("已成功提交! 数据已保存到服务器");
+      // Clear saved state after successful submit
+      try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+    } else {
+      showToast("提交成功 (本地已保存)");
+    }
+  }).catch(function(e) {
+    console.warn("Server submit failed:", e);
+    showToast("文件已下载！请通过微信转发给设计师");
+  });
+  // Still run original submit (txt export)
+  _origSubmit();
+};
+
+// Auto-save on any input
+var _origInput = document.addEventListener;
+document.addEventListener("input", function(e) {
+  setTimeout(function() {
+    saveState();
+    // Re-run storage slider update
+    if (e.target && e.target.matches && e.target.matches(".field[data-key='s_storage']")) {
+      document.getElementById("storageVal").textContent = e.target.value;
+    }
+    updateNav();
+  }, 10);
+});
+
+// Also save on checkbox/radio change
+document.addEventListener("change", function(e) {
+  if (e.target && e.target.matches("input[type='checkbox'], input[type='radio']")) {
+    setTimeout(saveState, 10);
+  }
+});
+
+// Restore on load
+setTimeout(function() {
+  restoreState();
+  lucide.createIcons();
+}, 50);
+
+var SECTIONS = [
+  { label: "项目基本信息", icon: "home" },
+  { label: "居住者信息",   icon: "users" },
+  { label: "空间需求",     icon: "layout-dashboard" },
+  { label: "风格与氛围",   icon: "palette" },
+  { label: "功能需求",     icon: "settings-2" },
+  { label: "预算与工期",   icon: "wallet" },
+  { label: "其他 & 提交",  icon: "file-text" },
+];
+var currentSection = 0;
+
+function buildNav() {
+  var sideNav = document.getElementById("sideNav");
+  var mobileNav = document.getElementById("mobileNavScroll");
+  sideNav.innerHTML = "";
+  mobileNav.innerHTML = "";
+  for (var i = 0; i < SECTIONS.length; i++) {
+    var s = SECTIONS[i];
+    var li = document.createElement("li");
+    li.dataset.idx = i;
+    li.innerHTML = '<span class="step-num">' + (i+1) + '</span><span class="lbl">' + s.label + '</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>';
+    (function(idx){ li.addEventListener("click", function(){ goTo(idx); }); })(i);
+    sideNav.appendChild(li);
+    var m = document.createElement("div");
+    m.className = "mnav-item";
+    m.textContent = i + 1;
+    m.dataset.idx = i;
+    (function(idx){ m.addEventListener("click", function(){ goTo(idx); }); })(i);
+    mobileNav.appendChild(m);
+  }
+  updateNav();
+}
+
+function updateNav() {
+  var els = document.querySelectorAll("#sideNav li, .mnav-item");
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i];
+    var idx = parseInt(el.dataset.idx);
+    el.classList.toggle("active", idx === currentSection);
+    el.classList.toggle("done", isSectionDone(idx));
+  }
+  var cards = document.querySelectorAll(".section-card");
+  for (var i = 0; i < cards.length; i++) {
+    cards[i].classList.toggle("visible", parseInt(cards[i].dataset.section) === currentSection);
+  }
+  var total = SECTIONS.length;
+  var done = 0;
+  for (var i = 0; i < total; i++) { if (isSectionDone(i)) done++; }
+  document.getElementById("progressFill").style.width = (done / total * 100) + "%";
+  document.getElementById("progressText").textContent = done + " / " + total + " 已填写";
+  document.getElementById("mobProgressText").textContent = (currentSection + 1) + " / " + SECTIONS.length + " "; document.getElementById("progressPct").textContent = Math.round(done / total * 100) + "%";
+  document.getElementById("prevBtn").style.visibility = currentSection === 0 ? "hidden" : "visible";
+  document.getElementById("nextBtn").style.display = currentSection === total - 1 ? "none" : "inline-flex";
+  document.getElementById("navButtons").style.display = currentSection === total - 1 ? "none" : "flex";
+}
+
+function goTo(idx) { currentSection = idx; updateNav(); lucide.createIcons(); }
+function nextSection() { if (currentSection < SECTIONS.length - 1) { currentSection++; updateNav(); lucide.createIcons(); } }
+function prevSection() { if (currentSection > 0) { currentSection--; updateNav(); lucide.createIcons(); } }
+
+function isSectionDone(idx) {
+  var card = document.querySelector('.section-card[data-section="' + idx + '"]');
+  if (!card) return false;
+  var fields = card.querySelectorAll(".field");
+  for (var i = 0; i < fields.length; i++) {
+    var f = fields[i];
+    if (f.matches("input[type='checkbox'], input[type='radio']")) continue;
+    if (f.closest(".room-card")) continue;
+    if (f.closest(".check-group") || f.closest(".radio-group")) continue;
+    if (f.value.trim() !== "") return true;
+  }
+  var groups = card.querySelectorAll(".check-group, .radio-group");
+  for (var i = 0; i < groups.length; i++) {
+    if (groups[i].querySelector("input:checked")) return true;
+  }
+  return false;
+}
+
+document.addEventListener("input", function(e) {
+  if (e.target && e.target.matches && e.target.matches(".field[data-key='s_storage']")) {
+    document.getElementById("storageVal").textContent = e.target.value;
+  }
+  updateNav();
+});
+
+var roomIdCounter = 0;
+function addRoom(name) {
+  var id = ++roomIdCounter;
+  var container = document.getElementById("roomList");
+  var div = document.createElement("div");
+  div.className = "room-card";
+  div.dataset.roomId = id;
+  div.innerHTML = '<div class="room-card-header"><h3>' + (name || '房间 ' + id) + '</h3><button class="remove-room" onclick="removeRoom(' + id + ')" title="移除房间"><svg style="width:16px;height:16px" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div class="form-row form-row-3"><div class="form-group"><label>房间名称</label><input type="text" class="field room-name" value="' + (name || "") + '" placeholder="如：多功能房" /></div><div class="form-group"><label>面积约 (m²)</label><input type="number" class="field room-area" placeholder="如：20" min="0" /></div><div class="form-group"><label>主要功能 / 说明</label><input type="text" class="field room-note" placeholder="如：希望兼具书房+客房" /></div></div>';
+  container.appendChild(div);
+  lucide.createIcons();
+  updateNav();
+}
+
+function removeRoom(id) {
+  var el = document.querySelector('.room-card[data-room-id="' + id + '"]');
+  if (el) { el.remove(); updateNav(); }
+}
+
+var defaultRooms = ["客厅","主卧","次卧","厨房","餐厅","主卫","次卫"];
+for (var i = 0; i < defaultRooms.length; i++) addRoom(defaultRooms[i]);
+
+document.getElementById("refUpload").addEventListener("change", function(e) {
+  var wrap = document.getElementById("refPreview");
+  wrap.innerHTML = "";
+  var files = Array.from(e.target.files).slice(0, 8);
+  for (var i = 0; i < files.length; i++) {
+    var img = document.createElement("img");
+    img.className = "thumb";
+    img.src = URL.createObjectURL(files[i]);
+    wrap.appendChild(img);
+  }
+});
+
+document.addEventListener("keydown", function(e) {
+  if (e.key === "ArrowLeft" && currentSection > 0) prevSection();
+  if (e.key === "ArrowRight" && currentSection < SECTIONS.length - 1) nextSection();
+});
+
+function collectAllData() {
+  var data = {};
+  var allFields = document.querySelectorAll(".field");
+  for (var i = 0; i < allFields.length; i++) {
+    var el = allFields[i];
+    if (el.matches("input[type='checkbox'], input[type='radio']")) continue;
+    if (el.closest(".room-card")) continue;
+    if (el.closest(".check-group") || el.closest(".radio-group")) continue;
+    data[el.dataset.key] = el.value.trim();
+  }
+  var groups = document.querySelectorAll(".check-group, .radio-group");
+  for (var i = 0; i < groups.length; i++) {
+    var g = groups[i];
+    var key = g.dataset.key;
+    if (!key) continue;
+    var checked = g.querySelectorAll("input:checked");
+    var vals = [];
+    for (var j = 0; j < checked.length; j++) vals.push(checked[j].value);
+    data[key] = vals;
+  }
+  data.rooms = [];
+  var roomCards = document.querySelectorAll(".room-card");
+  for (var i = 0; i < roomCards.length; i++) {
+    var card = roomCards[i];
+    var name = card.querySelector(".room-name") ? card.querySelector(".room-name").value.trim() : "";
+    var area = card.querySelector(".room-area") ? card.querySelector(".room-area").value.trim() : "";
+    var note = card.querySelector(".room-note") ? card.querySelector(".room-note").value.trim() : "";
+    if (name) data.rooms.push({ name: name, area: area, note: note });
+  }
+  return data;
+}
+
+function submitForm() {
+  var data = collectAllData();
+  var lines = [];
+  lines.push("═══════════════════════════════════════════");
+  lines.push("         装 修 需 求 采 集 表");
+  lines.push("═══════════════════════════════════════════");
+  lines.push("");
+  lines.push("── 项目基本信息 ──");
+  if (data.p_name) lines.push("  项目名称：" + data.p_name);
+  if (data.p_addr) lines.push("  项目地址：" + data.p_addr);
+  if (data.p_type) lines.push("  户型类型：" + data.p_type);
+  if (data.p_area) lines.push("  建筑面积：" + data.p_area + " m²");
+  if (data.p_status) lines.push("  房屋状态：" + data.p_status);
+  lines.push("");
+  lines.push("── 居住者信息 ──");
+  if (data.r_count) lines.push("  常住人数：" + data.r_count);
+  if (data.r_members && data.r_members.length) lines.push("  成员：" + data.r_members.join("、"));
+  if (data.r_pets && data.r_pets.length) lines.push("  宠物：" + data.r_pets.join("、"));
+  if (data.r_wfh) lines.push("  在家办公：" + data.r_wfh);
+  if (data.r_cook) lines.push("  做饭频率：" + data.r_cook);
+  if (data.r_guest) lines.push("  待客频率：" + data.r_guest);
+  lines.push("");
+  lines.push("── 空间需求 ──");
+  if (data.rooms && data.rooms.length) {
+    for (var i = 0; i < data.rooms.length; i++) {
+      var r = data.rooms[i];
+      var str = "  · " + r.name;
+      if (r.area) str += " (" + r.area + "m²)";
+      if (r.note) str += " — " + r.note;
+      lines.push(str);
+    }
+  }
+  if (data.s_storage) lines.push("  收纳需求强度：" + data.s_storage + "/5");
+  lines.push("");
+  lines.push("── 风格与氛围 ──");
+  if (data.t_style && data.t_style.length) lines.push("  风格：" + data.t_style.join("、"));
+  if (data.t_color) lines.push("  色彩倾向：" + data.t_color);
+  if (data.t_material && data.t_material.length) lines.push("  喜欢材质：" + data.t_material.join("、"));
+  var fileCount = document.getElementById("refUpload").files.length;
+  if (fileCount > 0) lines.push("  参考图：" + fileCount + " 张");
+  lines.push("");
+  lines.push("── 功能需求 ──");
+  if (data.f_smart && data.f_smart.length) lines.push("  智能家居：" + data.f_smart.join("、"));
+  if (data.f_special && data.f_special.length) lines.push("  特殊功能：" + data.f_special.join("、"));
+  if (data.f_appliance) lines.push("  电器预留：" + data.f_appliance);
+  if (data.f_other) lines.push("  其他说明：" + data.f_other);
+  lines.push("");
+  lines.push("── 预算与工期 ──");
+  if (data.b_total) lines.push("  总预算：" + data.b_total);
+  if (data.b_hard) lines.push("  硬装预算：" + data.b_hard);
+  if (data.b_soft) lines.push("  软装预算：" + data.b_soft);
+  if (data.b_appliance) lines.push("  电器预算：" + data.b_appliance);
+  if (data.b_movein) lines.push("  期望入住：" + data.b_movein);
+  if (data.b_duration) lines.push("  工期要求：" + data.b_duration);
+  lines.push("");
+  lines.push("── 其他 ──");
+  if (data.o_priorities) lines.push("  最看重：" + data.o_priorities);
+  if (data.o_avoid) lines.push("  避免：" + data.o_avoid);
+  if (data.o_notes) lines.push("  补充：" + data.o_notes);
+  lines.push("");
+  lines.push("═══════════════════════════════════════════");
+  lines.push("  填写时间：" + new Date().toLocaleString("zh-CN"));
+  lines.push("═══════════════════════════════════════════");
+  var text = lines.join("\n");
+
+  navigator.clipboard.writeText(text).catch(function(){});
+  var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "装修需求_" + (data.p_name || "未命名") + "_" + new Date().toISOString().slice(0,10) + ".txt";
+  a.click();
+  URL.revokeObjectURL(url);
+
+  var t = document.getElementById("toast");
+  t.textContent = "已导出为文本文件，同时已复制到剪贴板";
+  t.classList.add("show");
+  setTimeout(function(){ t.classList.remove("show"); }, 3000);
+}
+
+
+// Web Share API for mobile
+function shareForm() {
+  var data = collectAllData();
+  var text = generateSummaryText(data);
+  if (navigator.share) {
+    navigator.share({
+      title: '装修需求采集表',
+      text: text
+    }).catch(function() {});
+  } else {
+    navigator.clipboard.writeText(text).catch(function(){});
+    showToast('已复制到剪贴板');
+  }
+}
+
+function generateSummaryText(data) {
+  var lines = [];
+  lines.push("═══════════════════════════════");
+  lines.push("  装 修 需 求 采 集 表");
+  lines.push("═══════════════════════════════");
+  lines.push("");
+  if (data.p_name) lines.push("项目：" + data.p_name);
+  if (data.p_type) lines.push("户型：" + data.p_type);
+  if (data.p_area) lines.push("面积：" + data.p_area + "m²");
+  lines.push("");
+  if (data.r_count) lines.push("人数：" + data.r_count + "人");
+  if (data.t_style && data.t_style.length) lines.push("风格：" + data.t_style.join("、"));
+  if (data.b_total) lines.push("预算：" + data.b_total);
+  lines.push("");
+  lines.push("详情见附件");
+  return lines.join("\n");
+}
+
+buildNav();
+lucide.createIcons();
+</script>
+</body>
+</html>
